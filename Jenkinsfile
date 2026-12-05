@@ -7,32 +7,33 @@ pipeline {
         stage('Checkout') {
             steps { checkout scm }
         }
-        stage('Maven Build') {
+        stage('Build & Test') {
             steps {
-                dir('backend') { sh 'mvn clean package -DskipTests' }
-            }
-        }
-        stage('Maven Test') {
-            steps {
-                dir('backend') { sh 'mvn test' }
+                dir('backend') { sh 'mvn clean verify' }
             }
         }
         stage('SonarQube') {
             steps {
-                withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
-                    dir('backend') {
+                dir('backend') {
+                    withSonarQubeEnv('SonarQube') {
                         sh '''mvn org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar \
-                              -DskipTests \
-                              -Dsonar.projectKey=gestion-projets \
-                              -Dsonar.host.url=http://localhost:9000 \
-                              -Dsonar.token=$SONAR_TOKEN'''
+                              -Dsonar.projectKey=gestion-projets'''
                     }
+                }
+            }
+        }
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 5, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
                 }
             }
         }
         stage('Docker Build') {
             steps {
-                dir('backend') { sh 'docker build -t $IMAGE:latest .' }
+                dir('backend') {
+                    sh 'docker build -t $IMAGE:$BUILD_NUMBER -t $IMAGE:latest .'
+                }
             }
         }
         stage('Docker Push') {
@@ -40,6 +41,7 @@ pipeline {
                 withCredentials([usernamePassword(credentialsId: 'dockerhub-creds',
                         usernameVariable: 'DH_USER', passwordVariable: 'DH_PASS')]) {
                     sh 'echo $DH_PASS | docker login -u $DH_USER --password-stdin'
+                    sh 'docker push $IMAGE:$BUILD_NUMBER'
                     sh 'docker push $IMAGE:latest'
                 }
             }
