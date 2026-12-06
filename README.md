@@ -133,3 +133,14 @@ Le frontend appelle l'API via `/api`, que nginx redirige vers le service `backen
 ## Captures d'écran
 
 Les captures sont dans `docs/screenshots/` : Maven, Git, SonarQube, Jenkins (Stage View), Docker Hub, Kubernetes, application Angular, Prometheus et Grafana.
+
+### Galerie
+
+
+
+
+
+
+
+
+
